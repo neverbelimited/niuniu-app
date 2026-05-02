@@ -737,26 +737,48 @@
     <!-- ===== TAB BACKUP ===== -->
     <div id="tabBackup" style="display:none">
       <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+
+        <!-- 匯出區 -->
         <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid var(--border);">
-          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">📤 匯出備份</div>
-          <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">把所有記帳資料存成檔案，可以傳給自己保存</div>
-          <button onclick="exportData()" style="width:100%;padding:13px;background:linear-gradient(135deg,#C4516A,#E8789A);border:none;border-radius:var(--radius-sm);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;">下載備份檔案</button>
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px;">📤 匯出資料</div>
+          <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">選擇想要的格式下載</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <!-- JSON -->
+            <button onclick="exportData()" style="width:100%;padding:13px;background:linear-gradient(135deg,#C4516A,#E8789A);border:none;border-radius:var(--radius-sm);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+              <span>📄</span><span>下載備份檔 (.json)</span>
+            </button>
+            <!-- Excel -->
+            <button onclick="exportExcel()" style="width:100%;padding:13px;background:linear-gradient(135deg,#0F7A57,#1BA87A);border:none;border-radius:var(--radius-sm);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+              <span>📊</span><span>下載 Excel 報表 (.csv)</span>
+            </button>
+            <!-- PDF -->
+            <button onclick="exportPDF()" style="width:100%;padding:13px;background:linear-gradient(135deg,#185FA5,#3A7FCA);border:none;border-radius:var(--radius-sm);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+              <span>🖨️</span><span>列印 / 儲存 PDF</span>
+            </button>
+          </div>
         </div>
+
+        <!-- 匯入 -->
         <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid var(--border);">
           <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">📥 匯入備份</div>
-          <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">從備份檔案還原資料（會覆蓋現有資料，請小心）</div>
+          <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">從 .json 備份檔還原資料（會覆蓋現有資料）</div>
           <button onclick="document.getElementById('importFile').click()" style="width:100%;padding:13px;background:#E0F7EE;border:1.5px solid #1BA87A;border-radius:var(--radius-sm);color:#1BA87A;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;">選擇備份檔案</button>
           <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
         </div>
+
+        <!-- 資料統計 -->
         <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid var(--border);">
           <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px;">📊 資料狀況</div>
           <div id="dataStats" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
+
+        <!-- 清除 -->
         <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid rgba(224,91,47,0.2);">
           <div style="font-size:15px;font-weight:700;color:#E05B2F;margin-bottom:6px;">🗑️ 清除所有資料</div>
           <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">刪除全部記帳記錄，無法復原</div>
           <button onclick="clearAllData()" style="width:100%;padding:13px;background:#FEF0EB;border:1.5px solid #E05B2F;border-radius:var(--radius-sm);color:#E05B2F;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;">清除全部資料</button>
         </div>
+
       </div>
     </div>
 
@@ -880,7 +902,7 @@ function switchTab(t) {
 }
 
 /* ══════════════════════════════════════
-   BACKUP: 匯出
+   BACKUP: 匯出 JSON
 ══════════════════════════════════════ */
 function exportData() {
   if (records.length === 0) { showToast('目前沒有資料可以匯出'); return; }
@@ -894,6 +916,142 @@ function exportData() {
   a.click();
   URL.revokeObjectURL(url);
   showToast('✅ 備份檔案已下載！');
+}
+
+/* ══════════════════════════════════════
+   BACKUP: 匯出 Excel (CSV)
+══════════════════════════════════════ */
+function exportExcel() {
+  if (records.length === 0) { showToast('目前沒有資料可以匯出'); return; }
+
+  const sorted = [...records].sort((a, b) => a.date.localeCompare(b.date));
+
+  // BOM 讓 Excel 正確顯示中文
+  let csv = '\uFEFF';
+  csv += '日期,類型,分類,金額,備註\n';
+
+  sorted.forEach(r => {
+    const type = r.type === 'expense' ? '支出' : '收入';
+    const note = (r.note || '').replace(/,/g, '，').replace(/"/g, '""');
+    csv += `${r.date},${type},${r.catLabel},${r.amount},"${note}"\n`;
+  });
+
+  // 加上統計摘要
+  const income  = records.filter(r => r.type === 'income').reduce((s,r) => s+r.amount, 0);
+  const expense = records.filter(r => r.type === 'expense').reduce((s,r) => s+r.amount, 0);
+  csv += `\n摘要,,,,\n`;
+  csv += `總收入,,,,${income}\n`;
+  csv += `總支出,,,,${expense}\n`;
+  csv += `結餘,,,,${income - expense}\n`;
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0,10);
+  a.href     = url;
+  a.download = `妞妞記帳_${dateStr}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ Excel 報表已下載！');
+}
+
+/* ══════════════════════════════════════
+   BACKUP: 匯出 PDF (列印)
+══════════════════════════════════════ */
+function exportPDF() {
+  if (records.length === 0) { showToast('目前沒有資料可以匯出'); return; }
+
+  const sorted  = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  const income  = records.filter(r => r.type === 'income').reduce((s,r) => s+r.amount, 0);
+  const expense = records.filter(r => r.type === 'expense').reduce((s,r) => s+r.amount, 0);
+  const bal     = income - expense;
+  const dateStr = new Date().toLocaleDateString('zh-TW');
+
+  // 按月份分組
+  const monthGroups = {};
+  sorted.forEach(r => {
+    const key = r.date.slice(0, 7);
+    if (!monthGroups[key]) monthGroups[key] = [];
+    monthGroups[key].push(r);
+  });
+
+  let tableRows = '';
+  Object.keys(monthGroups).sort((a,b) => b.localeCompare(a)).forEach(month => {
+    const mInc = monthGroups[month].filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0);
+    const mExp = monthGroups[month].filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0);
+    tableRows += `
+      <tr style="background:#FDE8EF;">
+        <td colspan="4" style="padding:8px 12px;font-weight:700;color:#C4516A;font-size:13px;">
+          📅 ${month.replace('-','年')}月　收入 $${Math.round(mInc).toLocaleString()}　支出 $${Math.round(mExp).toLocaleString()}
+        </td>
+      </tr>`;
+    monthGroups[month].forEach(r => {
+      const isExp = r.type === 'expense';
+      tableRows += `
+        <tr>
+          <td style="padding:7px 12px;color:#7A5A66;font-size:12px;">${r.date}</td>
+          <td style="padding:7px 12px;font-size:13px;">${r.catIcon} ${r.catLabel}</td>
+          <td style="padding:7px 12px;font-size:12px;color:#B89AA4;">${r.note || '-'}</td>
+          <td style="padding:7px 12px;text-align:right;font-weight:700;font-size:13px;color:${isExp?'#E05B2F':'#1BA87A'};">
+            ${isExp ? '-' : '+'} $${Math.round(r.amount).toLocaleString()}
+          </td>
+        </tr>`;
+    });
+  });
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>妞妞記帳報表</title>
+<style>
+  body { font-family: 'Noto Sans TC', '微軟正黑體', sans-serif; margin: 0; padding: 24px; color: #2D1B26; background: #fff; }
+  .header { text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #FDE8EF; }
+  .title  { font-size: 24px; font-weight: 900; color: #C4516A; margin-bottom: 4px; }
+  .sub    { font-size: 13px; color: #B89AA4; }
+  .summary { display: flex; gap: 16px; margin-bottom: 24px; }
+  .sum-box { flex: 1; padding: 14px; border-radius: 12px; text-align: center; }
+  .sum-box .lbl { font-size: 11px; color: #7A5A66; margin-bottom: 4px; }
+  .sum-box .val { font-size: 20px; font-weight: 800; }
+  .inc-box { background: #E0F7EE; } .inc-box .val { color: #1BA87A; }
+  .exp-box { background: #FEF0EB; } .exp-box .val { color: #E05B2F; }
+  .bal-box { background: #EBF3FD; } .bal-box .val { color: #3A7FCA; }
+  table { width: 100%; border-collapse: collapse; }
+  tr:nth-child(even) { background: #FFF5F8; }
+  @media print {
+    body { padding: 0; }
+    button { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="title">🌸 妞妞記帳報表</div>
+  <div class="sub">匯出日期：${dateStr}　共 ${records.length} 筆記錄</div>
+</div>
+<div class="summary">
+  <div class="sum-box inc-box"><div class="lbl">總收入</div><div class="val">$${Math.round(income).toLocaleString()}</div></div>
+  <div class="sum-box exp-box"><div class="lbl">總支出</div><div class="val">$${Math.round(expense).toLocaleString()}</div></div>
+  <div class="sum-box bal-box"><div class="lbl">總結餘</div><div class="val">${bal>=0?'+':'-'}$${Math.round(Math.abs(bal)).toLocaleString()}</div></div>
+</div>
+<table>
+  <thead>
+    <tr style="background:#E8789A;color:#fff;">
+      <th style="padding:10px 12px;text-align:left;font-size:13px;">日期</th>
+      <th style="padding:10px 12px;text-align:left;font-size:13px;">分類</th>
+      <th style="padding:10px 12px;text-align:left;font-size:13px;">備註</th>
+      <th style="padding:10px 12px;text-align:right;font-size:13px;">金額</th>
+    </tr>
+  </thead>
+  <tbody>${tableRows}</tbody>
+</table>
+<script>window.onload = function(){ window.print(); }<\/script>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+  showToast('✅ PDF 報表已開啟，請選擇「另存為PDF」');
 }
 
 /* ══════════════════════════════════════
