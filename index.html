@@ -6,6 +6,7 @@
 <title>🌸 妞妞記帳</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -786,6 +787,8 @@
 </div><!-- /shell -->
 
 <div class="toast" id="toast"></div>
+<div id="loadingBar" style="display:none;position:fixed;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,#E8789A,#C4516A,#E8789A);background-size:200%;animation:loadingAnim 1.2s linear infinite;z-index:9999;"></div>
+<style>@keyframes loadingAnim{0%{background-position:200% 0}100%{background-position:-200% 0}}</style>
 
 <script>
 /* ══════════════════════════════════════
@@ -827,17 +830,64 @@ let cCur = '0';
 let cNewNum = true;
 
 /* ══════════════════════════════════════
-   STORAGE
+   SUPABASE 設定
 ══════════════════════════════════════ */
-function loadData() {
+const SUPA_URL = 'https://edgynjqrqjviyhhuckkp.supabase.co';
+const SUPA_KEY = 'sb_publishable_xkCSQ89XetWHpgJw3XEgkw_Pgr0pxcW';
+const db = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+/* ══════════════════════════════════════
+   STORAGE — 從 Supabase 讀取
+══════════════════════════════════════ */
+async function loadData() {
   try {
-    const s = localStorage.getItem('niuNiu_v2');
-    if (s) records = JSON.parse(s);
-  } catch(e) { records = []; }
+    showLoading(true);
+    const { data, error } = await db.from('records').select('*').order('date', { ascending: false });
+    if (error) throw error;
+    records = data.map(r => ({
+      id:       r.id,
+      type:     r.type,
+      catId:    r.cat_id,
+      catLabel: r.cat_label,
+      catIcon:  r.cat_icon,
+      amount:   parseFloat(r.amount),
+      note:     r.note || '',
+      date:     r.date,
+    }));
+  } catch(e) {
+    console.error(e);
+    showToast('⚠️ 載入資料失敗，請檢查網路');
+  } finally {
+    showLoading(false);
+  }
 }
 
-function saveData() {
-  try { localStorage.setItem('niuNiu_v2', JSON.stringify(records)); } catch(e) {}
+async function saveRecord(record) {
+  const { error } = await db.from('records').insert([{
+    id:        record.id,
+    type:      record.type,
+    cat_id:    record.catId,
+    cat_label: record.catLabel,
+    cat_icon:  record.catIcon,
+    amount:    record.amount,
+    note:      record.note,
+    date:      record.date,
+  }]);
+  if (error) { showToast('⚠️ 儲存失敗'); console.error(error); }
+}
+
+async function deleteRecordDB(id) {
+  const { error } = await db.from('records').delete().eq('id', id);
+  if (error) { showToast('⚠️ 刪除失敗'); console.error(error); }
+}
+
+async function clearAllRecordsDB() {
+  const { error } = await db.from('records').delete().neq('id', 0);
+  if (error) { showToast('⚠️ 清除失敗'); console.error(error); }
+}
+
+function showLoading(show) {
+  document.getElementById('loadingBar').style.display = show ? 'block' : 'none';
 }
 
 /* ══════════════════════════════════════
@@ -1057,20 +1107,23 @@ function exportPDF() {
 /* ══════════════════════════════════════
    BACKUP: 匯入
 ══════════════════════════════════════ */
-function importData(event) {
+async function importData(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     try {
       const data = JSON.parse(e.target.result);
       if (!data.records || !Array.isArray(data.records)) throw new Error('格式錯誤');
       if (!confirm(`確定要匯入 ${data.records.length} 筆資料嗎？\n（這會覆蓋現有的所有資料）`)) return;
       records = data.records;
-      saveData();
       updateSummary();
       renderDataStats();
-      showToast(`✅ 成功匯入 ${records.length} 筆資料！`);
+      showToast(`✅ 成功匯入 ${records.length} 筆資料！正在同步...`);
+      // 上傳全部到 Supabase
+      await clearAllRecordsDB();
+      for (const r of records) { await saveRecord(r); }
+      showToast(`✅ 同步完成！共 ${records.length} 筆`);
     } catch(err) {
       showToast('❌ 檔案格式錯誤，請選擇正確的備份檔');
     }
@@ -1082,13 +1135,13 @@ function importData(event) {
 /* ══════════════════════════════════════
    BACKUP: 清除資料
 ══════════════════════════════════════ */
-function clearAllData() {
+async function clearAllData() {
   if (!confirm(`確定要清除全部 ${records.length} 筆記帳資料嗎？\n此動作無法復原！`)) return;
   records = [];
-  saveData();
   updateSummary();
   renderDataStats();
   showToast('已清除所有資料');
+  await clearAllRecordsDB();
 }
 
 /* ══════════════════════════════════════
@@ -1210,7 +1263,7 @@ function cUse() {
 /* ══════════════════════════════════════
    ADD RECORD
 ══════════════════════════════════════ */
-function addRecord() {
+async function addRecord() {
   const amtStr = document.getElementById('amountInput').value;
   const amt = parseFloat(amtStr);
   if (!amt || amt <= 0) { showToast('請輸入正確金額'); return; }
@@ -1222,7 +1275,7 @@ function addRecord() {
 
   if (!date) { showToast('請選擇日期'); return; }
 
-  records.push({
+  const record = {
     id: Date.now(),
     type: currentType,
     catId: cat.id,
@@ -1231,10 +1284,11 @@ function addRecord() {
     amount: amt,
     note: note,
     date: date,
-  });
+  };
 
-  saveData();
+  records.push(record);
   updateSummary();
+  if (activeTab === 'list') renderList();
 
   // Reset form
   document.getElementById('amountInput').value = '';
@@ -1242,17 +1296,18 @@ function addRecord() {
   cAC();
 
   showToast(currentType === 'expense' ? '✅ 支出已記錄' : '✅ 收入已記錄');
+  await saveRecord(record);
 }
 
 /* ══════════════════════════════════════
    DELETE RECORD
 ══════════════════════════════════════ */
-function deleteRecord(id) {
+async function deleteRecord(id) {
   if (!confirm('確定要刪除這筆記錄嗎？')) return;
   records = records.filter(r => r.id !== id);
-  saveData();
   updateSummary();
   renderList();
+  await deleteRecordDB(id);
 }
 
 /* ══════════════════════════════════════
@@ -1472,13 +1527,16 @@ function refresh() {
 /* ══════════════════════════════════════
    INIT
 ══════════════════════════════════════ */
-loadData();
-updateMonthLabel();
-updateSummary();
-renderCatGrid();
+async function init() {
+  updateMonthLabel();
+  renderCatGrid();
+  document.getElementById('dateInput').value = new Date().toISOString().slice(0, 10);
+  await loadData();
+  updateSummary();
+  if (activeTab === 'list') renderList();
+}
 
-// Set today's date
-document.getElementById('dateInput').value = new Date().toISOString().slice(0, 10);
+init();
 </script>
 </body>
 </html>
