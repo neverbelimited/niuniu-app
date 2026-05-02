@@ -57,7 +57,7 @@
 
   /* ── HEADER ── */
   .header {
-    background: linear-gradient(145deg, #4cff73 0%, #f3d5de 60%, #F9CFDF 100%);
+    background: linear-gradient(145deg, #E8789A 0%, #F2A0B8 60%, #F9CFDF 100%);
     padding: 20px 20px 0;
     flex-shrink: 0;
     position: relative;
@@ -648,6 +648,9 @@
     <button class="tab-btn" id="tbChart" onclick="switchTab('chart')">
       <span class="tab-icon">📊</span><span>統計</span>
     </button>
+    <button class="tab-btn" id="tbBackup" onclick="switchTab('backup')">
+      <span class="tab-icon">💾</span><span>備份</span>
+    </button>
   </div>
 
   <!-- CONTENT -->
@@ -729,6 +732,32 @@
     <!-- ===== TAB CHART ===== -->
     <div id="tabChart" style="display:none">
       <div class="chart-wrap" id="chartWrap"></div>
+    </div>
+
+    <!-- ===== TAB BACKUP ===== -->
+    <div id="tabBackup" style="display:none">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid var(--border);">
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">📤 匯出備份</div>
+          <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">把所有記帳資料存成檔案，可以傳給自己保存</div>
+          <button onclick="exportData()" style="width:100%;padding:13px;background:linear-gradient(135deg,#C4516A,#E8789A);border:none;border-radius:var(--radius-sm);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;">下載備份檔案</button>
+        </div>
+        <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid var(--border);">
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">📥 匯入備份</div>
+          <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">從備份檔案還原資料（會覆蓋現有資料，請小心）</div>
+          <button onclick="document.getElementById('importFile').click()" style="width:100%;padding:13px;background:#E0F7EE;border:1.5px solid #1BA87A;border-radius:var(--radius-sm);color:#1BA87A;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;">選擇備份檔案</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        </div>
+        <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid var(--border);">
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:14px;">📊 資料狀況</div>
+          <div id="dataStats" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div style="background:var(--bg2);border-radius:var(--radius);padding:20px;border:1px solid rgba(224,91,47,0.2);">
+          <div style="font-size:15px;font-weight:700;color:#E05B2F;margin-bottom:6px;">🗑️ 清除所有資料</div>
+          <div style="font-size:13px;color:var(--text3);margin-bottom:14px;">刪除全部記帳記錄，無法復原</div>
+          <button onclick="clearAllData()" style="width:100%;padding:13px;background:#FEF0EB;border:1.5px solid #E05B2F;border-radius:var(--radius-sm);color:#E05B2F;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;">清除全部資料</button>
+        </div>
+      </div>
     </div>
 
   </div><!-- /content -->
@@ -840,13 +869,98 @@ let activeTab = 'add';
 
 function switchTab(t) {
   activeTab = t;
-  ['add','list','chart'].forEach(tab => {
+  ['add','list','chart','backup'].forEach(tab => {
     document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).style.display = tab === t ? 'block' : 'none';
     document.getElementById('tb' + tab.charAt(0).toUpperCase() + tab.slice(1)).className = 'tab-btn' + (tab === t ? ' active' : '');
   });
   if (t === 'list') renderList();
   if (t === 'chart') renderChart();
+  if (t === 'backup') renderDataStats();
   document.getElementById('content').scrollTop = 0;
+}
+
+/* ══════════════════════════════════════
+   BACKUP: 匯出
+══════════════════════════════════════ */
+function exportData() {
+  if (records.length === 0) { showToast('目前沒有資料可以匯出'); return; }
+  const data = { version: 1, exportDate: new Date().toISOString(), records: records };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `妞妞記帳備份_${dateStr}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ 備份檔案已下載！');
+}
+
+/* ══════════════════════════════════════
+   BACKUP: 匯入
+══════════════════════════════════════ */
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.records || !Array.isArray(data.records)) throw new Error('格式錯誤');
+      if (!confirm(`確定要匯入 ${data.records.length} 筆資料嗎？\n（這會覆蓋現有的所有資料）`)) return;
+      records = data.records;
+      saveData();
+      updateSummary();
+      renderDataStats();
+      showToast(`✅ 成功匯入 ${records.length} 筆資料！`);
+    } catch(err) {
+      showToast('❌ 檔案格式錯誤，請選擇正確的備份檔');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ══════════════════════════════════════
+   BACKUP: 清除資料
+══════════════════════════════════════ */
+function clearAllData() {
+  if (!confirm(`確定要清除全部 ${records.length} 筆記帳資料嗎？\n此動作無法復原！`)) return;
+  records = [];
+  saveData();
+  updateSummary();
+  renderDataStats();
+  showToast('已清除所有資料');
+}
+
+/* ══════════════════════════════════════
+   BACKUP: 資料統計
+══════════════════════════════════════ */
+function renderDataStats() {
+  const el = document.getElementById('dataStats');
+  const total = records.length;
+  const income = records.filter(r => r.type === 'income').reduce((s,r) => s+r.amount, 0);
+  const expense = records.filter(r => r.type === 'expense').reduce((s,r) => s+r.amount, 0);
+  const earliest = total > 0 ? records.map(r=>r.date).sort()[0] : null;
+
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span style="color:var(--text3);">總筆數</span>
+      <span style="font-weight:700;color:var(--text);">${total} 筆</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span style="color:var(--text3);">累計收入</span>
+      <span style="font-weight:700;color:#1BA87A;">${fmtMoney(income)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span style="color:var(--text3);">累計支出</span>
+      <span style="font-weight:700;color:#E05B2F;">${fmtMoney(expense)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;">
+      <span style="color:var(--text3);">最早記帳日</span>
+      <span style="font-weight:700;color:var(--text);">${earliest || '無資料'}</span>
+    </div>
+  `;
 }
 
 /* ══════════════════════════════════════
