@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🌸 妞妞記帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --pink: #E8789A;
+    --pink-deep: #C4516A;
+    --pink-light: #FFF0F4;
+    --pink-pale: #FDE8EF;
+    --teal: #1BA87A;
+    --teal-light: #E0F7EE;
+    --coral: #E05B2F;
+    --coral-light: #FEF0EB;
+    --blue: #3A7FCA;
+    --blue-light: #EBF3FD;
+    --amber: #C4830E;
+    --amber-light: #FEF5E7;
+    --purple: #7B5EA7;
+    --purple-light: #F2EEF9;
+    --bg: #FFF5F8;
+    --bg2: #FFFFFF;
+    --text: #2D1B26;
+    --text2: #7A5A66;
+    --text3: #B89AA4;
+    --border: rgba(200,120,154,0.18);
+    --shadow: 0 4px 24px rgba(196,81,106,0.10);
+    --radius: 18px;
+    --radius-sm: 12px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--text);
+    overscroll-behavior: none;
+  }
+
+  /* ── APP SHELL ── */
+  .shell {
+    max-width: 430px;
+    min-height: 100vh;
+    margin: 0 auto;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(145deg, #E8789A 0%, #F2A0B8 60%, #F9CFDF 100%);
+    padding: 20px 20px 0;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .header::after {
+    content: '🌸';
+    position: absolute;
+    right: 20px;
+    top: 16px;
+    font-size: 32px;
+    opacity: 0.35;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .app-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 24px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(196,81,106,0.3);
+    letter-spacing: -0.5px;
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.28);
+    border-radius: 20px;
+    padding: 5px 14px;
+    margin: 10px 0 0;
+  }
+
+  .month-nav button {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+    opacity: 0.85;
+    transition: opacity 0.15s;
+  }
+
+  .month-nav button:hover { opacity: 1; }
+
+  .month-label {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+    flex: 1;
+    text-align: center;
+  }
+
+  /* Summary cards */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    padding: 14px 20px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .sum-card {
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .sum-label {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 3px;
+  }
+
+  .sum-value {
+    font-family: 'Nunito', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .val-income { color: var(--teal); }
+  .val-expense { color: var(--coral); }
+  .val-balance { color: var(--blue); }
+
+  /* ── TAB BAR ── */
+  .tab-bar {
+    display: flex;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 12px 4px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 13px;
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .tab-btn .tab-icon { font-size: 18px; }
+  .tab-btn.active { color: var(--pink); border-bottom-color: var(--pink); }
+
+  /* ── SCROLLABLE CONTENT ── */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── ADD RECORD FORM ── */
+  .add-form {
+    padding: 16px;
+    background: var(--bg2);
+  }
+
+  .type-toggle {
+    display: flex;
+    background: var(--bg);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 14px;
+    gap: 4px;
+  }
+
+  .type-btn {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    border-radius: 11px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    background: none;
+    color: var(--text3);
+    transition: all 0.2s;
+  }
+
+  .type-btn.active-exp {
+    background: var(--coral-light);
+    color: var(--coral);
+    font-weight: 700;
+  }
+
+  .type-btn.active-inc {
+    background: var(--teal-light);
+    color: var(--teal);
+    font-weight: 700;
+  }
+
+  /* Category grid */
+  .cat-section-label {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .cat-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text2);
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cat-btn:active { transform: scale(0.95); }
+  .cat-btn .cat-icon { font-size: 22px; }
+  .cat-btn.sel-exp { border-color: var(--pink); background: var(--pink-pale); color: var(--pink-deep); font-weight: 700; }
+  .cat-btn.sel-inc { border-color: var(--teal); background: var(--teal-light); color: var(--teal); font-weight: 700; }
+
+  /* Fields */
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .field-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .field-label {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+
+  .field-wrap { flex: 1; }
+
+  .field-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 15px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  .field-input:focus { border-color: var(--pink); background: #fff; }
+
+  .amount-field {
+    font-family: 'Nunito', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  /* Calculator */
+  .calc-wrapper {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+    display: none;
+    border: 1.5px solid var(--border);
+  }
+
+  .calc-wrapper.show { display: block; }
+
+  .calc-display {
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    text-align: right;
+    min-height: 60px;
+  }
+
+  .calc-expr {
+    font-size: 12px;
+    color: var(--text3);
+    min-height: 18px;
+    word-break: break-all;
+  }
+
+  .calc-num {
+    font-family: 'Nunito', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+    word-break: break-all;
+  }
+
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .ck {
+    padding: 14px 4px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Nunito', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ck:active { transform: scale(0.92); }
+  .ck-num { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
+  .ck-op { background: var(--pink-pale); color: var(--pink-deep); }
+  .ck-eq { background: var(--pink); color: #fff; }
+  .ck-clr { background: var(--coral-light); color: var(--coral); }
+  .ck-use { background: var(--teal-light); color: var(--teal); font-size: 14px; }
+
+  /* Submit button */
+  .submit-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Nunito', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    letter-spacing: 0.5px;
+  }
+
+  .submit-btn:active { transform: scale(0.97); }
+  .submit-exp { background: linear-gradient(135deg, var(--pink-deep), var(--pink)); color: #fff; }
+  .submit-inc { background: linear-gradient(135deg, #0F7A57, var(--teal)); color: #fff; }
+
+  /* Calc toggle button */
+  .calc-btn {
+    background: var(--purple-light);
+    border: 1.5px solid rgba(123,94,167,0.2);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    cursor: pointer;
+    font-size: 20px;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    flex-shrink: 0;
+  }
+
+  .calc-btn.active { background: var(--purple-light); border-color: var(--purple); }
+
+  /* ── RECORDS LIST ── */
+  .records-wrap {
+    padding: 12px 14px;
+  }
+
+  .date-group { margin-bottom: 14px; }
+
+  .date-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 0 4px;
+  }
+
+  .date-hdr-left {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text2);
+  }
+
+  .date-hdr-right {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .record-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .rec-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .icon-exp { background: var(--coral-light); }
+  .icon-inc { background: var(--teal-light); }
+
+  .rec-info { flex: 1; min-width: 0; }
+  .rec-cat { font-size: 14px; font-weight: 600; color: var(--text); }
+  .rec-note { font-size: 12px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+  .rec-right { text-align: right; }
+  .rec-amount {
+    font-family: 'Nunito', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .rec-del {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    line-height: 1;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    margin-left: 4px;
+  }
+
+  .rec-del:hover { background: #FEE2E2; color: #EF4444; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .empty-emoji { font-size: 52px; margin-bottom: 12px; }
+  .empty-text { color: var(--text3); font-size: 15px; }
+
+  /* ── CHART TAB ── */
+  .chart-wrap { padding: 14px; }
+
+  .section-card {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text2);
+    margin-bottom: 14px;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .bar-lbl { font-size: 12px; color: var(--text3); width: 30px; text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 22px; background: var(--bg); border-radius: 8px; overflow: hidden; }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    transition: width 0.6s cubic-bezier(.25,.8,.25,1);
+    min-width: 0;
+  }
+
+  .bar-inc { background: linear-gradient(90deg, #5DCAA5, #1BA87A); }
+  .bar-exp { background: linear-gradient(90deg, #F0997B, #E05B2F); }
+  .bar-val { font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap; }
+
+  .pie-container { display: flex; align-items: center; gap: 16px; }
+  .pie-canvas { flex-shrink: 0; }
+
+  .pie-legend { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+  }
+
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { flex: 1; color: var(--text2); }
+  .legend-pct { color: var(--text3); }
+  .legend-amt { font-family: 'Nunito', sans-serif; font-weight: 700; color: var(--text); font-size: 13px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 24px;
+    font-size: 14px;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: 28px;
+    right: calc(50% - 215px + 16px);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pink-deep), var(--pink));
+    color: #fff;
+    font-size: 28px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(196,81,106,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    line-height: 1;
+  }
+
+  .fab:hover { transform: scale(1.08); }
+  .fab:active { transform: scale(0.93); }
+
+  @media (max-width: 430px) {
+    .fab { right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="app-title">妞妞記帳</div>
+    </div>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="monthLabel"></span>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary-strip">
+    <div class="sum-card">
+      <div class="sum-label">本月收入</div>
+      <div class="sum-value val-income" id="sumIncome">$0</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">本月支出</div>
+      <div class="sum-value val-expense" id="sumExpense">$0</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-label">結餘</div>
+      <div class="sum-value val-balance" id="sumBalance">$0</div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tbAdd" onclick="switchTab('add')">
+      <span class="tab-icon">✏️</span><span>記帳</span>
+    </button>
+    <button class="tab-btn" id="tbList" onclick="switchTab('list')">
+      <span class="tab-icon">📋</span><span>明細</span>
+    </button>
+    <button class="tab-btn" id="tbChart" onclick="switchTab('chart')">
+      <span class="tab-icon">📊</span><span>統計</span>
+    </button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="content">
+
+    <!-- ===== TAB ADD ===== -->
+    <div id="tabAdd">
+      <div class="add-form">
+        <!-- Type toggle -->
+        <div class="type-toggle">
+          <button class="type-btn active-exp" id="btnExp" onclick="setType('expense')">💸 支出</button>
+          <button class="type-btn" id="btnInc" onclick="setType('income')">💵 收入</button>
+        </div>
+
+        <!-- Category -->
+        <div class="cat-section-label">選擇分類</div>
+        <div class="cat-grid" id="catGrid"></div>
+
+        <!-- Fields -->
+        <div class="fields">
+          <div class="field-row">
+            <div class="field-wrap" style="flex:1.6">
+              <div class="field-label">金額</div>
+              <div style="display:flex;gap:8px;">
+                <input class="field-input amount-field" type="number" inputmode="decimal" id="amountInput" placeholder="0" style="flex:1;min-width:0;">
+                <button class="calc-btn" id="calcToggle" onclick="toggleCalc()">🧮</button>
+              </div>
+            </div>
+            <div class="field-wrap">
+              <div class="field-label">日期</div>
+              <input class="field-input" type="date" id="dateInput">
+            </div>
+          </div>
+          <div>
+            <div class="field-label">備註（選填）</div>
+            <input class="field-input" type="text" id="noteInput" placeholder="輸入備註...">
+          </div>
+        </div>
+
+        <!-- Calculator -->
+        <div class="calc-wrapper" id="calcWrapper">
+          <div class="calc-display">
+            <div class="calc-expr" id="calcExpr"></div>
+            <div class="calc-num" id="calcNum">0</div>
+          </div>
+          <div class="calc-grid">
+            <button class="ck ck-clr" onclick="cAC()">AC</button>
+            <button class="ck ck-op" onclick="cSign()">±</button>
+            <button class="ck ck-op" onclick="cPct()">%</button>
+            <button class="ck ck-op" onclick="cOp('÷')">÷</button>
+            <button class="ck ck-num" onclick="cNum('7')">7</button>
+            <button class="ck ck-num" onclick="cNum('8')">8</button>
+            <button class="ck ck-num" onclick="cNum('9')">9</button>
+            <button class="ck ck-op" onclick="cOp('×')">×</button>
+            <button class="ck ck-num" onclick="cNum('4')">4</button>
+            <button class="ck ck-num" onclick="cNum('5')">5</button>
+            <button class="ck ck-num" onclick="cNum('6')">6</button>
+            <button class="ck ck-op" onclick="cOp('−')">−</button>
+            <button class="ck ck-num" onclick="cNum('1')">1</button>
+            <button class="ck ck-num" onclick="cNum('2')">2</button>
+            <button class="ck ck-num" onclick="cNum('3')">3</button>
+            <button class="ck ck-op" onclick="cOp('+')">+</button>
+            <button class="ck ck-use" onclick="cUse()">✓ 使用</button>
+            <button class="ck ck-num" onclick="cNum('0')">0</button>
+            <button class="ck ck-num" onclick="cNum('.')">.</button>
+            <button class="ck ck-eq" onclick="cEq()">=</button>
+          </div>
+        </div>
+
+        <button class="submit-btn submit-exp" id="submitBtn" onclick="addRecord()">新增支出</button>
+      </div>
+    </div>
+
+    <!-- ===== TAB LIST ===== -->
+    <div id="tabList" style="display:none">
+      <div class="records-wrap" id="recordsWrap"></div>
+    </div>
+
+    <!-- ===== TAB CHART ===== -->
+    <div id="tabChart" style="display:none">
+      <div class="chart-wrap" id="chartWrap"></div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /shell -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════
+   DATA
+══════════════════════════════════════ */
+const EXP_CATS = [
+  {id:'food',    label:'餐飲', icon:'🍜'},
+  {id:'trans',   label:'交通', icon:'🚌'},
+  {id:'shop',    label:'購物', icon:'🛍️'},
+  {id:'entmt',   label:'娛樂', icon:'🎮'},
+  {id:'beauty',  label:'美妝', icon:'💄'},
+  {id:'health',  label:'醫療', icon:'💊'},
+  {id:'bill',    label:'帳單', icon:'📱'},
+  {id:'other',   label:'其他', icon:'📦'},
+];
+
+const INC_CATS = [
+  {id:'salary',  label:'薪資', icon:'💰'},
+  {id:'bonus',   label:'獎金', icon:'🎁'},
+  {id:'invest',  label:'投資', icon:'📈'},
+  {id:'side',    label:'兼職', icon:'💼'},
+  {id:'gift',    label:'紅包', icon:'🧧'},
+  {id:'rental',  label:'租金', icon:'🏠'},
+  {id:'refund',  label:'退款', icon:'↩️'},
+  {id:'misc',    label:'其他', icon:'✨'},
+];
+
+const PIE_COLORS = ['#E8789A','#1BA87A','#7B5EA7','#E05B2F','#C4830E','#3A7FCA','#C4516A','#0F7A57'];
+
+let records = [];
+let currentType = 'expense';
+let selectedCat = EXP_CATS[0].id;
+let curYear = new Date().getFullYear();
+let curMonth = new Date().getMonth();
+
+// Calculator state
+let cExpr = '';
+let cCur = '0';
+let cNewNum = true;
+
+/* ══════════════════════════════════════
+   STORAGE
+══════════════════════════════════════ */
+function loadData() {
+  try {
+    const s = localStorage.getItem('niuNiu_v2');
+    if (s) records = JSON.parse(s);
+  } catch(e) { records = []; }
+}
+
+function saveData() {
+  try { localStorage.setItem('niuNiu_v2', JSON.stringify(records)); } catch(e) {}
+}
+
+/* ══════════════════════════════════════
+   FORMAT
+══════════════════════════════════════ */
+function fmtMoney(n) {
+  return '$' + Math.abs(n).toLocaleString('zh-TW', {maximumFractionDigits: 0});
+}
+
+/* ══════════════════════════════════════
+   MONTH NAV
+══════════════════════════════════════ */
+function changeMonth(d) {
+  curMonth += d;
+  if (curMonth < 0) { curMonth = 11; curYear--; }
+  if (curMonth > 11) { curMonth = 0; curYear++; }
+  refresh();
+}
+
+function updateMonthLabel() {
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('monthLabel').textContent = curYear + '年 ' + months[curMonth];
+}
+
+function monthRecords() {
+  return records.filter(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    return d.getFullYear() === curYear && d.getMonth() === curMonth;
+  });
+}
+
+/* ══════════════════════════════════════
+   SUMMARY
+══════════════════════════════════════ */
+function updateSummary() {
+  const mr = monthRecords();
+  const income = mr.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+  const expense = mr.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+  const bal = income - expense;
+  document.getElementById('sumIncome').textContent = fmtMoney(income);
+  document.getElementById('sumExpense').textContent = fmtMoney(expense);
+  const balEl = document.getElementById('sumBalance');
+  balEl.textContent = (bal >= 0 ? '+' : '-') + fmtMoney(bal);
+  balEl.className = 'sum-value ' + (bal >= 0 ? 'val-income' : 'val-expense');
+}
+
+/* ══════════════════════════════════════
+   TAB SWITCHING
+══════════════════════════════════════ */
+let activeTab = 'add';
+
+function switchTab(t) {
+  activeTab = t;
+  ['add','list','chart'].forEach(tab => {
+    document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).style.display = tab === t ? 'block' : 'none';
+    document.getElementById('tb' + tab.charAt(0).toUpperCase() + tab.slice(1)).className = 'tab-btn' + (tab === t ? ' active' : '');
+  });
+  if (t === 'list') renderList();
+  if (t === 'chart') renderChart();
+  document.getElementById('content').scrollTop = 0;
+}
+
+/* ══════════════════════════════════════
+   FORM: TYPE & CATEGORY
+══════════════════════════════════════ */
+function setType(type) {
+  currentType = type;
+  const cats = type === 'expense' ? EXP_CATS : INC_CATS;
+  selectedCat = cats[0].id;
+  document.getElementById('btnExp').className = 'type-btn' + (type === 'expense' ? ' active-exp' : '');
+  document.getElementById('btnInc').className = 'type-btn' + (type === 'income' ? ' active-inc' : '');
+  document.getElementById('submitBtn').className = 'submit-btn ' + (type === 'expense' ? 'submit-exp' : 'submit-inc');
+  document.getElementById('submitBtn').textContent = type === 'expense' ? '新增支出' : '新增收入';
+  renderCatGrid();
+}
+
+function renderCatGrid() {
+  const cats = currentType === 'expense' ? EXP_CATS : INC_CATS;
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML = '';
+  cats.forEach(c => {
+    const btn = document.createElement('button');
+    const selClass = selectedCat === c.id ? (currentType === 'expense' ? ' sel-exp' : ' sel-inc') : '';
+    btn.className = 'cat-btn' + selClass;
+    btn.innerHTML = `<span class="cat-icon">${c.icon}</span><span>${c.label}</span>`;
+    btn.onclick = () => { selectedCat = c.id; renderCatGrid(); };
+    grid.appendChild(btn);
+  });
+}
+
+/* ══════════════════════════════════════
+   CALCULATOR
+══════════════════════════════════════ */
+function toggleCalc() {
+  const w = document.getElementById('calcWrapper');
+  w.classList.toggle('show');
+  document.getElementById('calcToggle').classList.toggle('active', w.classList.contains('show'));
+}
+
+function calcRefresh() {
+  document.getElementById('calcExpr').textContent = cExpr;
+  document.getElementById('calcNum').textContent = parseFloat(cCur).toLocaleString('zh-TW', {maximumFractionDigits: 8});
+}
+
+function cNum(k) {
+  if (cNewNum) { cCur = (k === '.' ? '0.' : k); cNewNum = false; }
+  else {
+    if (k === '.' && cCur.includes('.')) return;
+    if (cCur === '0' && k !== '.') cCur = k;
+    else cCur += k;
+  }
+  calcRefresh();
+}
+
+function cOp(op) {
+  cEq(true);
+  cExpr = cCur + ' ' + op + ' ';
+  cNewNum = true;
+  calcRefresh();
+}
+
+function cEq(silent) {
+  if (!cExpr) { calcRefresh(); return; }
+  const expr = (cExpr + cCur).replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-');
+  try {
+    const result = Function('"use strict";return(' + expr + ')')();
+    cCur = String(parseFloat(result.toFixed(10)));
+    if (!silent) cExpr = '';
+    cNewNum = !silent;
+    calcRefresh();
+  } catch(e) {
+    if (!silent) { cExpr = ''; document.getElementById('calcNum').textContent = '錯誤'; }
+  }
+}
+
+function cAC() { cExpr = ''; cCur = '0'; cNewNum = true; calcRefresh(); }
+function cSign() { cCur = String(-parseFloat(cCur)); calcRefresh(); }
+function cPct() { cCur = String(parseFloat(cCur)/100); cNewNum = true; calcRefresh(); }
+
+function cUse() {
+  const v = parseFloat(cCur);
+  if (v > 0) {
+    document.getElementById('amountInput').value = parseFloat(v.toFixed(2));
+    document.getElementById('calcWrapper').classList.remove('show');
+    document.getElementById('calcToggle').classList.remove('active');
+  }
+}
+
+/* ══════════════════════════════════════
+   ADD RECORD
+══════════════════════════════════════ */
+function addRecord() {
+  const amtStr = document.getElementById('amountInput').value;
+  const amt = parseFloat(amtStr);
+  if (!amt || amt <= 0) { showToast('請輸入正確金額'); return; }
+
+  const cats = currentType === 'expense' ? EXP_CATS : INC_CATS;
+  const cat = cats.find(c => c.id === selectedCat);
+  const note = document.getElementById('noteInput').value.trim();
+  const date = document.getElementById('dateInput').value;
+
+  if (!date) { showToast('請選擇日期'); return; }
+
+  records.push({
+    id: Date.now(),
+    type: currentType,
+    catId: cat.id,
+    catLabel: cat.label,
+    catIcon: cat.icon,
+    amount: amt,
+    note: note,
+    date: date,
+  });
+
+  saveData();
+  updateSummary();
+
+  // Reset form
+  document.getElementById('amountInput').value = '';
+  document.getElementById('noteInput').value = '';
+  cAC();
+
+  showToast(currentType === 'expense' ? '✅ 支出已記錄' : '✅ 收入已記錄');
+}
+
+/* ══════════════════════════════════════
+   DELETE RECORD
+══════════════════════════════════════ */
+function deleteRecord(id) {
+  if (!confirm('確定要刪除這筆記錄嗎？')) return;
+  records = records.filter(r => r.id !== id);
+  saveData();
+  updateSummary();
+  renderList();
+}
+
+/* ══════════════════════════════════════
+   RENDER LIST
+══════════════════════════════════════ */
+function renderList() {
+  const mr = monthRecords().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  const wrap = document.getElementById('recordsWrap');
+
+  if (mr.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-emoji">🌸</div><div class="empty-text">這個月還沒有記帳喔</div></div>`;
+    return;
+  }
+
+  // Group by date
+  const groups = {};
+  mr.forEach(r => { if (!groups[r.date]) groups[r.date] = []; groups[r.date].push(r); });
+
+  wrap.innerHTML = '';
+  const dayNames = ['日','一','二','三','四','五','六'];
+
+  Object.keys(groups).sort((a,b) => b.localeCompare(a)).forEach(date => {
+    const d = new Date(date + 'T00:00:00');
+    const label = `${d.getMonth()+1}/${d.getDate()} （${dayNames[d.getDay()]}）`;
+    const dayInc = groups[date].filter(r => r.type === 'income').reduce((s,r) => s+r.amount, 0);
+    const dayExp = groups[date].filter(r => r.type === 'expense').reduce((s,r) => s+r.amount, 0);
+    let sub = [];
+    if (dayInc > 0) sub.push(`收 +${Math.round(dayInc).toLocaleString()}`);
+    if (dayExp > 0) sub.push(`支 -${Math.round(dayExp).toLocaleString()}`);
+
+    const grp = document.createElement('div');
+    grp.className = 'date-group';
+    grp.innerHTML = `
+      <div class="date-hdr">
+        <span class="date-hdr-left">${label}</span>
+        <span class="date-hdr-right">${sub.join('　')}</span>
+      </div>`;
+
+    groups[date].forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'record-card';
+      card.innerHTML = `
+        <div class="rec-icon ${r.type==='expense'?'icon-exp':'icon-inc'}">${r.catIcon}</div>
+        <div class="rec-info">
+          <div class="rec-cat">${r.catLabel}</div>
+          <div class="rec-note">${r.note || '無備註'}</div>
+        </div>
+        <div class="rec-right">
+          <div class="rec-amount" style="color:${r.type==='expense'?'var(--coral)':'var(--teal)'}">
+            ${r.type==='expense'?'-':'+'} ${Math.round(r.amount).toLocaleString()}
+          </div>
+        </div>
+        <button class="rec-del" onclick="deleteRecord(${r.id})">✕</button>`;
+      grp.appendChild(card);
+    });
+
+    wrap.appendChild(grp);
+  });
+}
+
+/* ══════════════════════════════════════
+   RENDER CHART
+══════════════════════════════════════ */
+function renderChart() {
+  const mr = monthRecords();
+  const income = mr.filter(r => r.type === 'income').reduce((s,r) => s+r.amount, 0);
+  const expense = mr.filter(r => r.type === 'expense').reduce((s,r) => s+r.amount, 0);
+  const maxVal = Math.max(income, expense, 1);
+
+  const wrap = document.getElementById('chartWrap');
+  wrap.innerHTML = '';
+
+  // Bar chart
+  const barCard = document.createElement('div');
+  barCard.className = 'section-card';
+  barCard.innerHTML = `
+    <div class="section-title">本月收支比較</div>
+    <div class="bar-row">
+      <span class="bar-lbl">收入</span>
+      <div class="bar-track">
+        <div class="bar-fill bar-inc" style="width:${(income/maxVal*100).toFixed(1)}%">
+          ${income>0?`<span class="bar-val">${fmtMoney(income)}</span>`:''}
+        </div>
+      </div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-lbl">支出</span>
+      <div class="bar-track">
+        <div class="bar-fill bar-exp" style="width:${(expense/maxVal*100).toFixed(1)}%">
+          ${expense>0?`<span class="bar-val">${fmtMoney(expense)}</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  wrap.appendChild(barCard);
+
+  // Pie chart (expense breakdown)
+  const expRecords = mr.filter(r => r.type === 'expense');
+  const catMap = {};
+  expRecords.forEach(r => {
+    if (!catMap[r.catLabel]) catMap[r.catLabel] = { amount: 0, icon: r.catIcon };
+    catMap[r.catLabel].amount += r.amount;
+  });
+  const catKeys = Object.keys(catMap).sort((a,b) => catMap[b].amount - catMap[a].amount);
+
+  const pieCard = document.createElement('div');
+  pieCard.className = 'section-card';
+  pieCard.innerHTML = `<div class="section-title">支出分類分析</div>`;
+
+  const pieContainer = document.createElement('div');
+  pieContainer.className = 'pie-container';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 140;
+  canvas.height = 140;
+  canvas.className = 'pie-canvas';
+  pieContainer.appendChild(canvas);
+
+  const legend = document.createElement('div');
+  legend.className = 'pie-legend';
+
+  if (catKeys.length === 0 || expense === 0) {
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#F5F5F5';
+    ctx.beginPath(); ctx.arc(70,70,60,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#bbb'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('尚無支出', 70, 75);
+    legend.innerHTML = '<div style="color:#bbb;font-size:13px;">這個月還沒有支出記錄</div>';
+  } else {
+    const ctx = canvas.getContext('2d');
+    let angle = -Math.PI / 2;
+    catKeys.forEach((key, i) => {
+      const slice = catMap[key].amount / expense * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(70, 70);
+      ctx.arc(70, 70, 60, angle, angle + slice);
+      ctx.closePath();
+      ctx.fillStyle = PIE_COLORS[i % PIE_COLORS.length];
+      ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      angle += slice;
+    });
+    // Center hole
+    ctx.beginPath(); ctx.arc(70,70,28,0,Math.PI*2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+
+    catKeys.forEach((key, i) => {
+      const pct = (catMap[key].amount / expense * 100).toFixed(1);
+      const row = document.createElement('div');
+      row.className = 'legend-row';
+      row.innerHTML = `
+        <div class="legend-dot" style="background:${PIE_COLORS[i%PIE_COLORS.length]}"></div>
+        <span class="legend-name">${catMap[key].icon} ${key}</span>
+        <span class="legend-pct">${pct}%</span>
+        <span class="legend-amt">${Math.round(catMap[key].amount).toLocaleString()}</span>`;
+      legend.appendChild(row);
+    });
+  }
+
+  pieContainer.appendChild(legend);
+  pieCard.appendChild(pieContainer);
+  wrap.appendChild(pieCard);
+
+  // Income breakdown
+  const incRecords = mr.filter(r => r.type === 'income');
+  if (incRecords.length > 0) {
+    const incMap = {};
+    incRecords.forEach(r => {
+      if (!incMap[r.catLabel]) incMap[r.catLabel] = { amount: 0, icon: r.catIcon };
+      incMap[r.catLabel].amount += r.amount;
+    });
+    const incKeys = Object.keys(incMap).sort((a,b) => incMap[b].amount - incMap[a].amount);
+    const incMaxVal = Math.max(...incKeys.map(k => incMap[k].amount), 1);
+
+    const incCard = document.createElement('div');
+    incCard.className = 'section-card';
+    incCard.innerHTML = `<div class="section-title">收入分類分析</div>`;
+
+    incKeys.forEach(key => {
+      const pct = (incMap[key].amount / incMaxVal * 100).toFixed(1);
+      incCard.innerHTML += `
+        <div class="bar-row">
+          <span class="bar-lbl" style="width:48px;font-size:11px;">${incMap[key].icon} ${key}</span>
+          <div class="bar-track">
+            <div class="bar-fill bar-inc" style="width:${pct}%">
+              <span class="bar-val">${fmtMoney(incMap[key].amount)}</span>
+            </div>
+          </div>
+        </div>`;
+    });
+
+    wrap.appendChild(incCard);
+  }
+}
+
+/* ══════════════════════════════════════
+   TOAST
+══════════════════════════════════════ */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ══════════════════════════════════════
+   REFRESH ALL
+══════════════════════════════════════ */
+function refresh() {
+  updateMonthLabel();
+  updateSummary();
+  if (activeTab === 'list') renderList();
+  if (activeTab === 'chart') renderChart();
+}
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+loadData();
+updateMonthLabel();
+updateSummary();
+renderCatGrid();
+
+// Set today's date
+document.getElementById('dateInput').value = new Date().toISOString().slice(0, 10);
+</script>
+</body>
+</html>
